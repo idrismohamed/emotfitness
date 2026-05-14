@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Emotion Fitness</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@500&display=swap');
+:root {
+  --purple:#534AB7;--purple-dark:#3C3489;--purple-light:#EEEDFE;--purple-mid:#AFA9EC;
+  --bg:#F4F3FB;--surface:#fff;--border:#E4E2F5;
+  --text:#1A1830;--text2:#6B6890;--text3:#A9A6C2;
+  --green:#1D9E75;--green-bg:#E1F5EE;--green-text:#0F6E56;
+  --radius:12px;--radius-sm:8px;
+  --shadow:0 1px 3px rgba(83,74,183,.08),0 4px 16px rgba(83,74,183,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+input,select,button{font-family:inherit;font-size:14px;outline:none;}
+input,select{background:var(--bg);border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:9px 12px;color:var(--text);width:100%;transition:border .15s;}
+input:focus,select:focus{border-color:var(--purple);background:#fff;}
+label{font-size:12px;color:var(--text2);display:block;margin-bottom:5px;font-weight:500;letter-spacing:.02em;text-transform:uppercase;}
+.screen{display:none;}.screen.active{display:block;}
+
+#screen-loading{display:flex;align-items:center;justify-content:center;min-height:100vh;flex-direction:column;gap:16px;}
+.spinner{width:40px;height:40px;border:3px solid var(--purple-light);border-top-color:var(--purple);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+.nav{background:var(--surface);border-bottom:1.5px solid var(--border);padding:0 1.5rem;display:flex;align-items:center;justify-content:space-between;height:58px;position:sticky;top:0;z-index:100;box-shadow:var(--shadow);}
+.nav-logo{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:600;color:var(--purple);}
+.logo-icon{width:34px;height:34px;background:var(--purple-light);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;}
+.nav-tabs{display:flex;gap:2px;}
+.nav-tab{background:none;border:none;padding:7px 14px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;cursor:pointer;color:var(--text2);display:flex;align-items:center;gap:6px;transition:all .15s;}
+.nav-tab:hover,.nav-tab.active{background:var(--purple-light);color:var(--purple);}
+.nav-user{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;font-weight:500;color:var(--text2);padding:6px 10px;border-radius:var(--radius-sm);transition:background .15s;}
+.nav-user:hover{background:var(--bg);}
+.avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0;}
+
+.page{padding:2rem 1.5rem;max-width:760px;margin:0 auto;}
+.page-title{font-size:20px;font-weight:600;margin-bottom:1.5rem;}
+.card{background:var(--surface);border-radius:var(--radius);border:1.5px solid var(--border);padding:1.25rem;margin-bottom:14px;box-shadow:var(--shadow);}
+.card-title{font-size:14px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:8px;color:var(--text);}
+.card-icon{color:var(--purple);font-size:18px;}
+
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;}
+.stat-card{background:var(--purple-light);border-radius:var(--radius);padding:.9rem 1rem;}
+.stat-label{font-size:11px;color:var(--purple);font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px;}
+.stat-val{font-size:26px;font-weight:600;color:var(--purple-dark);font-family:'DM Mono',monospace;}
+.stat-sub{font-size:12px;color:var(--text2);margin-top:3px;}
+
+.badge{display:inline-flex;align-items:center;font-size:11px;padding:3px 9px;border-radius:99px;font-weight:600;}
+.badge-green{background:var(--green-bg);color:var(--green-text);}
+.badge-purple{background:var(--purple-light);color:var(--purple);}
+
+.pbar-wrap{height:7px;background:var(--bg);border-radius:99px;overflow:hidden;margin-top:10px;}
+.pbar{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--purple),#8B83E8);transition:width .5s;}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.muted{font-size:13px;color:var(--text2);}
+
+.lb-row{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1.5px solid var(--border);}
+.lb-row:last-child{border-bottom:none;}
+.lb-rank{width:24px;font-size:15px;font-weight:600;text-align:center;flex-shrink:0;}
+.lb-rank.gold{color:#B58B10;}.lb-rank.silver{color:#888780;}.lb-rank.bronze{color:#8C3B1A;}
+.lb-name{flex:1;font-size:14px;font-weight:600;}
+.lb-me{background:var(--purple-light);border-radius:var(--radius-sm);padding:10px 12px;margin:0 -12px;}
+
+.feed-item{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-bottom:1.5px solid var(--border);}
+.feed-item:last-child{border-bottom:none;}
+.feed-icon{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;background:var(--purple-light);}
+.feed-text{flex:1;font-size:13px;color:var(--text2);line-height:1.6;}
+.feed-name{color:var(--text);font-weight:600;}
+.feed-time{font-size:11px;color:var(--text3);margin-top:3px;}
+
+.ch-card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:1.1rem 1.25rem;margin-bottom:12px;box-shadow:var(--shadow);transition:border-color .15s;}
+.ch-card:hover{border-color:var(--purple-mid);}
+.ch-title-text{font-size:15px;font-weight:600;}
+.ch-meta{font-size:12px;color:var(--text2);margin:6px 0 10px;}
+
+.login-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--bg);background-image:radial-gradient(ellipse at 20% 50%,rgba(83,74,183,.07) 0%,transparent 60%),radial-gradient(ellipse at 80% 20%,rgba(143,119,221,.06) 0%,transparent 60%);}
+.login-box{background:var(--surface);border:1.5px solid var(--border);border-radius:18px;padding:2.25rem;width:360px;box-shadow:0 8px 40px rgba(83,74,183,.12);}
+.login-brand{display:flex;align-items:center;gap:12px;margin-bottom:2rem;}
+.login-brand-name{font-size:22px;font-weight:700;color:var(--purple);}
+.login-brand-sub{font-size:13px;color:var(--text2);}
+.field{margin-bottom:14px;}
+.step-label{font-size:15px;font-weight:600;margin-bottom:14px;}
+
+.pbtn{width:100%;padding:11px;border-radius:var(--radius-sm);background:var(--purple);color:#fff;border:none;font-size:14px;cursor:pointer;font-weight:600;margin-top:4px;display:flex;align-items:center;justify-content:center;gap:7px;transition:background .15s,transform .1s;}
+.pbtn:hover{background:var(--purple-dark);transform:translateY(-1px);}
+.pbtn:disabled{background:var(--purple-mid);cursor:not-allowed;transform:none;}
+.gbtn{width:100%;padding:10px;border-radius:var(--radius-sm);background:none;color:var(--text2);border:1.5px solid var(--border);font-size:13px;cursor:pointer;font-weight:500;margin-top:8px;transition:background .15s;}
+.gbtn:hover{background:var(--bg);}
+.google-btn{width:100%;padding:11px;border-radius:var(--radius-sm);background:#fff;color:var(--text);border:1.5px solid var(--border);font-size:14px;cursor:pointer;font-weight:600;margin-top:4px;display:flex;align-items:center;justify-content:center;gap:10px;transition:all .15s;box-shadow:0 1px 4px rgba(0,0,0,.08);}
+.google-btn:hover{border-color:#4285F4;background:#F8FBFF;transform:translateY(-1px);}
+.obtn{background:none;border:1.5px solid var(--border);padding:8px 16px;border-radius:var(--radius-sm);font-size:13px;cursor:pointer;color:var(--text);font-weight:500;display:flex;align-items:center;gap:6px;transition:all .15s;}
+.obtn:hover{border-color:var(--purple);color:var(--purple);background:var(--purple-light);}
+.log-btn{width:100%;padding:11px;margin-top:4px;border-radius:var(--radius-sm);background:var(--green);color:#fff;border:none;font-size:14px;cursor:pointer;font-weight:600;display:flex;align-items:center;justify-content:center;gap:7px;transition:background .15s,transform .1s;}
+.log-btn:hover{background:#0F6E56;transform:translateY(-1px);}
+.err{font-size:12px;color:#C0392B;margin-top:8px;display:none;background:#FEF0F0;padding:7px 10px;border-radius:var(--radius-sm);}
+.divider{display:flex;align-items:center;gap:10px;margin:16px 0;}
+.divider span{font-size:12px;color:var(--text3);white-space:nowrap;}
+.divider-line{flex:1;height:1.5px;background:var(--border);}
+.hint{font-size:12px;color:var(--text2);padding:9px 12px;background:var(--purple-light);border-radius:var(--radius-sm);margin-bottom:14px;display:flex;align-items:center;gap:7px;}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.new-ch-form{border:2px solid var(--purple-mid);background:#FDFCFF;}
+</style>
+</head>
+<body>
+
+<div id="screen-loading" class="screen active">
+  <div class="spinner"></div>
+  <span style="font-size:14px;color:var(--text2);font-weight:500;">Loading Emotion Fitness…</span>
+</div>
+
+<div class="screen" id="screen-login">
+  <div class="login-wrap">
+    <div class="login-box">
+      <div class="login-brand">
+        <div class="logo-icon">💪</div>
+        <div>
+          <div class="login-brand-name">Emotion Fitness</div>
+          <div class="login-brand-sub">Challenge your squad</div>
+        </div>
+      </div>
+      <div id="panel-login">
+        <button class="google-btn" onclick="signInGoogle()">
+          <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#4285F4" d="M44.5 20H24v8.5h11.7C34.2 33.6 29.6 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l6-6C34.5 6.5 29.5 4.5 24 4.5 12.7 4.5 3.5 13.7 3.5 25S12.7 45.5 24 45.5c11 0 20.5-8 20.5-20.5 0-1.4-.1-2.7-.5-4z"/><path fill="#34A853" d="M6.3 15.1l7 5.1C15 17 19.2 14.5 24 14.5c3 0 5.8 1.1 7.9 3l6-6C34.5 8.5 29.5 6.5 24 6.5 16.2 6.5 9.5 10 6.3 15.1z" transform="translate(-.5 -2)"/><path fill="#FBBC05" d="M24 45.5c5.4 0 10.2-1.8 14-5l-6.5-5.3C29.6 37.1 27 38 24 38c-5.5 0-10.2-3.3-12.3-8.1l-7 5.4C8.4 41.8 15.6 45.5 24 45.5z" transform="translate(0 -1)"/><path fill="#EA4335" d="M44.5 20H24v8.5h11.7c-.8 2.3-2.3 4.2-4.2 5.7l6.5 5.3C41.9 36.2 44.5 31 44.5 25c0-1.4-.1-2.7-.5-4z" transform="translate(0 -1)"/></svg>
+          Continue with Google
+        </button>
+        <div class="divider"><div class="divider-line"></div><span>or use email</span><div class="divider-line"></div></div>
+        <div class="field"><label>Email</label><input type="email" id="login-email" placeholder="you@example.com"/></div>
+        <div class="field"><label>Password</label><input type="password" id="login-pw" placeholder="••••••••"/></div>
+        <p class="err" id="login-err">Incorrect email or password.</p>
+        <button class="pbtn" onclick="signInEmail()">Sign in</button>
+        <div class="divider"><div class="divider-line"></div><span>no account yet?</span><div class="divider-line"></div></div>
+        <button class="gbtn" onclick="showPanel('signup')">Create an account</button>
+      </div>
+      <div id="panel-signup" style="display:none;">
+        <div id="step1">
+          <p class="step-label">Create your account</p>
+          <button class="google-btn" onclick="signInGoogle()">
+            <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#4285F4" d="M44.5 20H24v8.5h11.7C34.2 33.6 29.6 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l6-6C34.5 6.5 29.5 4.5 24 4.5 12.7 4.5 3.5 13.7 3.5 25S12.7 45.5 24 45.5c11 0 20.5-8 20.5-20.5 0-1.4-.1-2.7-.5-4z"/><path fill="#34A853" d="M6.3 15.1l7 5.1C15 17 19.2 14.5 24 14.5c3 0 5.8 1.1 7.9 3l6-6C34.5 8.5 29.5 6.5 24 6.5 16.2 6.5 9.5 10 6.3 15.1z" transform="translate(-.5 -2)"/><path fill="#FBBC05" d="M24 45.5c5.4 0 10.2-1.8 14-5l-6.5-5.3C29.6 37.1 27 38 24 38c-5.5 0-10.2-3.3-12.3-8.1l-7 5.4C8.4 41.8 15.6 45.5 24 45.5z" transform="translate(0 -1)"/><path fill="#EA4335" d="M44.5 20H24v8.5h11.7c-.8 2.3-2.3 4.2-4.2 5.7l6.5 5.3C41.9 36.2 44.5 31 44.5 25c0-1.4-.1-2.7-.5-4z" transform="translate(0 -1)"/></svg>
+            Sign up with Google
+          </button>
+          <div class="divider"><div class="divider-line"></div><span>or use email</span><div class="divider-line"></div></div>
+          <div class="field"><label>Your name</label><input type="text" id="su-name" placeholder="First name"/></div>
+          <div class="field"><label>Email</label><input type="email" id="su-email" placeholder="you@example.com"/></div>
+          <div class="field"><label>Password</label><input type="password" id="su-pw" placeholder="Choose a password"/></div>
+          <p class="err" id="err1"></p>
+          <button class="pbtn" onclick="step1Next()">Next — set your goals</button>
+          <button class="gbtn" onclick="showPanel('login')">Back to sign in</button>
+        </div>
+        <div id="step2" style="display:none;">
+          <p class="step-label">Set your weight goals</p>
+          <div class="hint">🔒 Private — only you can see these.</div>
+          <div class="two-col">
+            <div class="field"><label>Current weight (lbs)</label><input type="number" id="su-cw" placeholder="180"/></div>
+            <div class="field"><label>Goal weight (lbs)</label><input type="number" id="su-gw" placeholder="165"/></div>
+          </div>
+          <div class="field"><label>Timeline</label>
+            <select id="su-tl"><option>1 month</option><option>3 months</option><option selected>6 months</option><option>1 year</option></select>
+          </div>
+          <p class="err" id="err2"></p>
+          <button class="pbtn" onclick="doSignup()">Join Emotion Fitness</button>
+          <button class="gbtn" onclick="goBack()">Back</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="screen-onboard">
+  <div class="login-wrap">
+    <div class="login-box">
+      <div class="login-brand">
+        <div class="logo-icon">💪</div>
+        <div><div class="login-brand-name">Welcome!</div><div class="login-brand-sub">One last step</div></div>
+      </div>
+      <p class="step-label">Set your weight goals</p>
+      <div class="hint">🔒 Private — only you can see these.</div>
+      <div class="two-col">
+        <div class="field"><label>Current weight (lbs)</label><input type="number" id="ob-cw" placeholder="180"/></div>
+        <div class="field"><label>Goal weight (lbs)</label><input type="number" id="ob-gw" placeholder="165"/></div>
+      </div>
+      <div class="field"><label>Timeline</label>
+        <select id="ob-tl"><option>1 month</option><option>3 months</option><option selected>6 months</option><option>1 year</option></select>
+      </div>
+      <p class="err" id="ob-err"></p>
+      <button class="pbtn" onclick="saveOnboarding()">✓ Let's go!</button>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="screen-app">
+  <div class="nav">
+    <div class="nav-logo">
+      <div class="logo-icon">💪</div>
+      Emotion Fitness
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="showTab('dashboard')" id="tab-dashboard">🏠 Home</button>
+      <button class="nav-tab" onclick="showTab('challenges')" id="tab-challenges">🏆 Challenges</button>
+      <button class="nav-tab" onclick="showTab('leaderboard')" id="tab-leaderboard">📊 Board</button>
+      <button class="nav-tab" onclick="showTab('activity')" id="tab-activity">⚡ Activity</button>
+    </div>
+    <div class="nav-user" onclick="doLogout()">
+      <div class="avatar" id="nav-av"></div>
+      <span id="nav-nm"></span>
+      <span style="font-size:12px;">Sign out</span>
+    </div>
+  </div>
+
+  <div class="page screen" id="tab-page-dashboard">
+    <p class="page-title" id="dash-greet"></p>
+    <div class="stat-grid" id="stat-grid"></div>
+    <div class="card">
+      <div class="row" style="margin-bottom:12px;">
+        <span class="card-title" style="margin:0;">🎯 Weight goal</span>
+        <span class="badge badge-purple" id="goal-badge"></span>
+      </div>
+      <div class="row"><span class="muted" id="goal-range"></span><span style="font-size:13px;font-weight:600;" id="goal-pct"></span></div>
+      <div class="pbar-wrap"><div class="pbar" id="goal-bar"></div></div>
+      <p id="goal-tl" style="font-size:12px;color:var(--text2);margin-top:10px;"></p>
+    </div>
+    <div class="card">
+      <p class="card-title">✏️ Log today's workout</p>
+      <div class="two-col" style="margin-bottom:12px;">
+        <div class="field"><label>Activity</label>
+          <select id="log-type"><option>Running</option><option>Lifting</option><option>Cycling</option><option>Swimming</option><option>HIIT</option></select>
+        </div>
+        <div class="field"><label>Duration (min)</label><input type="number" id="log-dur" placeholder="30"/></div>
+      </div>
+      <div class="field"><label>Notes (optional)</label><input type="text" id="log-note" placeholder="Personal best on squats!"/></div>
+      <button class="log-btn" id="log-btn" onclick="logWorkout()">✓ Log workout</button>
+    </div>
+  </div>
+
+  <div class="page screen" id="tab-page-challenges">
+    <div class="row" style="margin-bottom:1.5rem;">
+      <p class="page-title" style="margin:0;">Challenges</p>
+      <button class="obtn" onclick="toggleForm()">+ New challenge</button>
+    </div>
+    <div id="ch-form" style="display:none;">
+      <div class="card new-ch-form">
+        <p class="card-title">🏆 Create a challenge</p>
+        <div class="field"><label>Title</label><input type="text" id="ch-title" placeholder="e.g. Most steps this week"/></div>
+        <div class="two-col">
+          <div class="field"><label>Type</label><select id="ch-type"><option>Group</option><option>1v1</option></select></div>
+          <div class="field"><label>Deadline</label><select id="ch-dl"><option>3 days</option><option>1 week</option><option>2 weeks</option><option>1 month</option></select></div>
+        </div>
+        <div class="field"><label>Description (optional)</label><input type="text" id="ch-desc" placeholder="What's the goal?"/></div>
+        <p class="err" id="ch-err">Please enter a challenge title.</p>
+        <div style="display:flex;gap:10px;margin-top:6px;">
+          <button class="pbtn" style="flex:1;" onclick="createChallenge()">Post challenge</button>
+          <button class="obtn" onclick="toggleForm()">Cancel</button>
+        </div>
+      </div>
+    </div>
+    <div id="ch-list"><p style="color:var(--text2);font-size:13px;">Loading…</p></div>
+  </div>
+
+  <div class="page screen" id="tab-page-leaderboard">
+    <p class="page-title">Leaderboard</p>
+    <div class="card"><div id="lb-list"><p style="color:var(--text2);font-size:13px;">Loading…</p></div></div>
+    <p style="text-align:center;font-size:12px;color:var(--text2);margin-top:10px;">Points earned by logging workouts &amp; completing challenges</p>
+  </div>
+
+  <div class="page screen" id="tab-page-activity">
+    <p class="page-title">Activity feed</p>
+    <div class="card"><div id="act-list"><p style="color:var(--text2);font-size:13px;">Loading…</p></div></div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInWithPopup, GoogleAuthProvider, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyB6T3XpEMUObXLCMUbCl1YZVjW-4xK4HmQ",
+  authDomain: "emotion-fitness-9f4df.firebaseapp.com",
+  projectId: "emotion-fitness-9f4df",
+  storageBucket: "emotion-fitness-9f4df.firebasestorage.app",
+  messagingSenderId: "416957559801",
+  appId: "1:416957559801:web:40d9a07c02e155acac0328"
+};
+
+const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
+const db = getFirestore(fbApp);
+const gProvider = new GoogleAuthProvider();
+
+const COLS=[{bg:"#EEEDFE",t:"#3C3489"},{bg:"#E6F1FB",t:"#185FA5"},{bg:"#FAEEDA",t:"#854F0B"},{bg:"#FBEAF0",t:"#993556"},{bg:"#E1F5EE",t:"#0F6E56"},{bg:"#FAECE7",t:"#993C1D"}];
+let CU=null, ST={};
+
+const mkIni=n=>(n||'?').trim().split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+const uidColor=uid=>{let h=0;for(let c of (uid||'x'))h=(h<<5)-h+c.charCodeAt(0);return Math.abs(h)%COLS.length;};
+
+function showScreen(id){
+  ['screen-loading','screen-login','screen-onboard','screen-app'].forEach(s=>{
+    document.getElementById(s).classList.toggle('active',s===id);
+  });
+}
+
+// Show error on loading screen if stuck
+const loadingMsg = document.createElement('p');
+loadingMsg.style.cssText = 'font-size:12px;color:#C0392B;margin-top:8px;max-width:300px;text-align:center;display:none;';
+document.getElementById('screen-loading').appendChild(loadingMsg);
+
+const loadTimeout = setTimeout(()=>{
+  loadingMsg.style.display = 'block';
+  loadingMsg.textContent = 'Taking too long — check console (F12) for errors. Common fix: update Firestore rules to allow read/write.';
+}, 5000);
+
+onAuthStateChanged(auth, async user=>{
+  clearTimeout(loadTimeout);
+  if(!user){showScreen('screen-login');return;}
+  try {
+    const snap=await getDoc(doc(db,'users',user.uid));
+    if(!snap.exists()){
+      ST._uid=user.uid;
+      ST._name=user.displayName||user.email.split('@')[0];
+      ST._email=user.email;
+      showScreen('screen-onboard');
+    } else {
+      CU={uid:user.uid,...snap.data()};
+      launchApp();
+    }
+  } catch(e) {
+    console.error('Firestore error:',e);
+    loadingMsg.style.display='block';
+    loadingMsg.textContent='Error: '+e.message;
+    showScreen('screen-login');
+  }
+}, e=>{
+  clearTimeout(loadTimeout);
+  loadingMsg.style.display='block';
+  loadingMsg.textContent='Auth error: '+e.message;
+});
+
+window.signInGoogle=async()=>{
+  try{await signInWithPopup(auth,gProvider);}
+  catch(e){alert('Google sign-in failed: '+e.message);}
+};
+
+window.signInEmail=async()=>{
+  const email=document.getElementById('login-email').value.trim();
+  const pw=document.getElementById('login-pw').value;
+  const err=document.getElementById('login-err');
+  try{await signInWithEmailAndPassword(auth,email,pw);err.style.display='none';}
+  catch(e){err.style.display='block';}
+};
+
+window.showPanel=p=>{
+  document.getElementById('panel-login').style.display=p==='login'?'':'none';
+  document.getElementById('panel-signup').style.display=p==='signup'?'':'none';
+  document.getElementById('step1').style.display='';
+  document.getElementById('step2').style.display='none';
+  ['login-err','err1','err2'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none';});
+};
+
+window.step1Next=()=>{
+  const name=document.getElementById('su-name').value.trim();
+  const email=document.getElementById('su-email').value.trim();
+  const pw=document.getElementById('su-pw').value;
+  const err=document.getElementById('err1');
+  if(!name||!email||!pw){err.textContent='Please fill in all fields.';err.style.display='block';return;}
+  ST={name,email,pw};err.style.display='none';
+  document.getElementById('step1').style.display='none';
+  document.getElementById('step2').style.display='';
+};
+
+window.goBack=()=>{
+  document.getElementById('step1').style.display='';
+  document.getElementById('step2').style.display='none';
+};
+
+window.doSignup=async()=>{
+  const cw=parseInt(document.getElementById('su-cw').value);
+  const gw=parseInt(document.getElementById('su-gw').value);
+  const tl=document.getElementById('su-tl').value;
+  const err=document.getElementById('err2');
+  if(!cw||!gw||cw<50||gw<50){err.textContent='Please enter valid weight values.';err.style.display='block';return;}
+  try{
+    const cred=await createUserWithEmailAndPassword(auth,ST.email,ST.pw);
+    await updateProfile(cred.user,{displayName:ST.name});
+    await setDoc(doc(db,'users',cred.user.uid),{name:ST.name,email:ST.email,ini:mkIni(ST.name),ci:uidColor(cred.user.uid),sw:cw,cw,gw,tl,pts:0,wo:0,createdAt:serverTimestamp()});
+    await addFeed(cred.user.uid,ST.name,'joined Emotion Fitness! 🎉','💪');
+  }catch(e){err.textContent=e.message;err.style.display='block';}
+};
+
+window.saveOnboarding=async()=>{
+  const cw=parseInt(document.getElementById('ob-cw').value);
+  const gw=parseInt(document.getElementById('ob-gw').value);
+  const tl=document.getElementById('ob-tl').value;
+  const err=document.getElementById('ob-err');
+  if(!cw||!gw||cw<50||gw<50){err.textContent='Please enter valid weight values.';err.style.display='block';return;}
+  try{
+    await setDoc(doc(db,'users',ST._uid),{name:ST._name,email:ST._email,ini:mkIni(ST._name),ci:uidColor(ST._uid),sw:cw,cw,gw,tl,pts:0,wo:0,createdAt:serverTimestamp()});
+    await addFeed(ST._uid,ST._name,'joined Emotion Fitness! 🎉','💪');
+  }catch(e){err.textContent=e.message;err.style.display='block';}
+};
+
+window.doLogout=async()=>{CU=null;await signOut(auth);};
+
+function launchApp(){
+  showScreen('screen-app');
+  renderNav();renderDash();showTab('dashboard');
+  listenChallenges();listenLeaderboard();listenFeed();
+}
+
+function renderNav(){
+  const c=COLS[CU.ci%COLS.length];
+  const av=document.getElementById('nav-av');
+  av.textContent=CU.ini;av.style.background=c.bg;av.style.color=c.t;
+  document.getElementById('nav-nm').textContent=CU.name;
+}
+
+window.showTab=tab=>{
+  ['dashboard','challenges','leaderboard','activity'].forEach(t=>{
+    document.getElementById('tab-page-'+t).classList.remove('active');
+    document.getElementById('tab-'+t).classList.remove('active');
+  });
+  document.getElementById('tab-page-'+tab).classList.add('active');
+  document.getElementById('tab-'+tab).classList.add('active');
+};
+
+function renderDash(){
+  const u=CU;
+  document.getElementById('dash-greet').textContent='Welcome back, '+u.name+' 👋';
+  const lost=(u.sw||0)-(u.cw||0);
+  const total=Math.max((u.sw||0)-(u.gw||0),1);
+  const pct=Math.min(100,Math.round((lost/total)*100));
+  document.getElementById('stat-grid').innerHTML=`
+    <div class="stat-card"><div class="stat-label">Current weight</div><div class="stat-val">${u.cw||'—'}</div><div class="stat-sub">Goal: ${u.gw||'—'} lbs</div></div>
+    <div class="stat-card"><div class="stat-label">Points</div><div class="stat-val">${u.pts||0}</div><div class="stat-sub">This month</div></div>
+    <div class="stat-card"><div class="stat-label">Workouts</div><div class="stat-val">${u.wo||0}</div><div class="stat-sub">This month</div></div>`;
+  document.getElementById('goal-badge').textContent=Math.max(0,lost)+' lbs lost';
+  document.getElementById('goal-range').textContent=(u.sw||0)+' lbs → '+(u.gw||0)+' lbs';
+  document.getElementById('goal-pct').textContent=pct+'% there';
+  document.getElementById('goal-bar').style.width=pct+'%';
+  document.getElementById('goal-tl').textContent='⏱ Timeline: '+(u.tl||'—');
+}
+
+window.logWorkout=async()=>{
+  const type=document.getElementById('log-type').value;
+  const dur=parseInt(document.getElementById('log-dur').value)||30;
+  const note=document.getElementById('log-note').value;
+  const pts=Math.round(dur*1.5);
+  const btn=document.getElementById('log-btn');
+  btn.disabled=true;btn.textContent='Saving…';
+  const newPts=(CU.pts||0)+pts;const newWo=(CU.wo||0)+1;
+  await updateDoc(doc(db,'users',CU.uid),{pts:newPts,wo:newWo});
+  CU.pts=newPts;CU.wo=newWo;
+  await addFeed(CU.uid,CU.name,'logged '+dur+' min '+type+(note?' — '+note:''),'🏃');
+  document.getElementById('log-dur').value='';document.getElementById('log-note').value='';
+  renderDash();
+  btn.disabled=false;btn.textContent='✓ Logged! +'+pts+' pts';btn.style.background='#0F6E56';
+  setTimeout(()=>{btn.textContent='✓ Log workout';btn.style.background='';},2200);
+};
+
+window.toggleForm=()=>{
+  const f=document.getElementById('ch-form');
+  const show=f.style.display==='none';
+  f.style.display=show?'':'none';
+  if(show)document.getElementById('ch-title').focus();
+};
+
+window.createChallenge=async()=>{
+  const title=document.getElementById('ch-title').value.trim();
+  const type=document.getElementById('ch-type').value;
+  const dl=document.getElementById('ch-dl').value+' left';
+  const desc=document.getElementById('ch-desc').value.trim();
+  const err=document.getElementById('ch-err');
+  if(!title){err.style.display='block';return;}
+  err.style.display='none';
+  await addDoc(collection(db,'challenges'),{title,type,dl,desc,creatorId:CU.uid,creatorName:CU.name,participants:[CU.uid],participantNames:{[CU.uid]:CU.name},done:false,createdAt:serverTimestamp()});
+  await addFeed(CU.uid,CU.name,'created a new challenge: "'+title+'"','🏆');
+  document.getElementById('ch-title').value='';document.getElementById('ch-desc').value='';
+  document.getElementById('ch-form').style.display='none';
+};
+
+window.joinChallenge=async(id,title)=>{
+  const ref=doc(db,'challenges',id);
+  const snap=await getDoc(ref);
+  if(!snap.exists())return;
+  const d=snap.data();
+  if((d.participants||[]).includes(CU.uid))return;
+  await updateDoc(ref,{participants:[...d.participants,CU.uid],['participantNames.'+CU.uid]:CU.name});
+  await addFeed(CU.uid,CU.name,'joined the challenge "'+title+'"','🏆');
+};
+
+function listenChallenges(){
+  const q=query(collection(db,'challenges'),orderBy('createdAt','desc'));
+  onSnapshot(q,snap=>{
+    const list=document.getElementById('ch-list');
+    if(snap.empty){list.innerHTML='<p style="color:var(--text2);font-size:13px;">No challenges yet — create the first one!</p>';return;}
+    list.innerHTML=snap.docs.map(d=>{
+      const c={id:d.id,...d.data()};
+      const mine=(c.participants||[]).includes(CU.uid);
+      const sb=c.done?'<span class="badge badge-green">✓ Completed</span>':'<span class="badge badge-purple">Active</span>';
+      const parts=(c.participants||[]).map(uid=>{
+        const nm=(c.participantNames||{})[uid]||'?';
+        const col=COLS[uidColor(uid)];
+        return`<div class="avatar" style="width:26px;height:26px;font-size:10px;background:${col.bg};color:${col.t};" title="${nm}">${mkIni(nm)}</div>`;
+      }).join('');
+      const jb=(!mine&&!c.done)?`<button class="obtn" style="font-size:12px;padding:6px 12px;" onclick="joinChallenge('${c.id}','${(c.title||'').replace(/'/g,"\\'")}')">Join</button>`:'';
+      const dl2=c.desc?`<div style="font-size:13px;color:var(--text2);margin-bottom:8px;">${c.desc}</div>`:'';
+      return`<div class="ch-card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;"><span class="ch-title-text">${c.title}</span>${sb}</div>${dl2}<div class="ch-meta">👤 ${c.creatorName||'Unknown'} · ${c.type} · ${c.dl}</div><div class="row"><div style="display:flex;gap:4px;align-items:center;">${parts}</div>${jb}</div></div>`;
+    }).join('');
+  });
+}
+
+function listenLeaderboard(){
+  onSnapshot(collection(db,'users'),snap=>{
+    const users=snap.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(b.pts||0)-(a.pts||0));
+    const ri=['🥇','🥈','🥉'];const rc=['gold','silver','bronze'];
+    document.getElementById('lb-list').innerHTML=users.map((u,i)=>{
+      const isMe=u.uid===CU?.uid;
+      const col=COLS[(u.ci??uidColor(u.uid))%COLS.length];
+      const rk=i<3?`<span class="lb-rank ${rc[i]}">${ri[i]}</span>`:`<span class="lb-rank" style="color:var(--text2);">${i+1}</span>`;
+      return`<div class="lb-row${isMe?' lb-me':''}">${rk}<div class="avatar" style="background:${col.bg};color:${col.t};">${u.ini||mkIni(u.name)}</div><div class="lb-name">${u.name}${isMe?' <span style="font-size:11px;color:var(--text2);font-weight:400;">(you)</span>':''}</div><div style="text-align:right;"><div style="font-size:14px;font-weight:600;color:var(--purple);">${u.pts||0} pts</div><div style="font-size:11px;color:var(--text2);">${u.wo||0} workouts</div></div></div>`;
+    }).join('');
+  });
+}
+
+async function addFeed(uid,name,action,icon){
+  await addDoc(collection(db,'feed'),{uid,name,action,icon,createdAt:serverTimestamp()});
+}
+
+function listenFeed(){
+  const q=query(collection(db,'feed'),orderBy('createdAt','desc'));
+  onSnapshot(q,snap=>{
+    const items=snap.docs.slice(0,20);
+    if(!items.length){document.getElementById('act-list').innerHTML='<p style="color:var(--text2);font-size:13px;">No activity yet — log your first workout!</p>';return;}
+    document.getElementById('act-list').innerHTML=items.map(d=>{
+      const f=d.data();
+      const col=COLS[uidColor(f.uid||'x')];
+      const ts=f.createdAt?.toDate?timeAgo(f.createdAt.toDate()):'Just now';
+      return`<div class="feed-item"><div class="avatar" style="width:36px;height:36px;background:${col.bg};color:${col.t};font-size:11px;">${mkIni(f.name||'?')}</div><div class="feed-text"><span class="feed-name">${f.name}</span> ${f.action}<div class="feed-time">🕐 ${ts}</div></div><div class="feed-icon">${f.icon||'💪'}</div></div>`;
+    }).join('');
+  });
+}
+
+function timeAgo(date){
+  const s=Math.floor((Date.now()-date)/1000);
+  if(s<60)return'Just now';if(s<3600)return Math.floor(s/60)+' min ago';
+  if(s<86400)return Math.floor(s/3600)+' hr ago';return Math.floor(s/86400)+'d ago';
+}
+</script>
+</body>
+</html>
